@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Examiner Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div id="global-loader" class="loader-container">
+    <div class="loading-spinner"></div>
+  </div>
+  <div class="page-background">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <nav class="nav">
+    <a href="/" class="nav-brand">AuthApp</a>
+    <div class="nav-links">
+      <span id="username-display" style="margin-right: 15px;">Examiner</span>
+      <button id="logout-btn" class="btn btn-outline">Logout</button>
+    </div>
+  </nav>
+
+  <main class="dashboard-container">
+    <div class="dashboard-header">
+      <div class="dashboard-title">
+        <h1>Examiner Dashboard</h1>
+        <p>Create and manage exams</p>
+      </div>
+    </div>
+
+    <div class="dashboard-grid">
+      <!-- Create Exam Form -->
+      <div class="glass-card">
+        <h3>Create New Exam</h3>
+        <form id="create-exam-form" style="margin-top: 20px;">
+          <div class="form-group">
+            <label class="form-label">Title</label>
+            <input type="text" id="exam-title" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <input type="text" id="exam-desc" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Time Limit (minutes)</label>
+            <input type="number" id="exam-time" class="form-input" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Create Exam</button>
+        </form>
+      </div>
+
+      <!-- Add/Edit Question Form -->
+      <div class="glass-card" id="add-question-card" style="display: none;">
+        <h3><span id="q-form-title">Add Question</span> to <span id="current-exam-title"></span></h3>
+        <form id="add-question-form" style="margin-top: 20px;">
+          <input type="hidden" id="q-id">
+          <div class="form-group">
+            <label class="form-label">Question Text</label>
+            <input type="text" id="q-text" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Option A</label>
+            <input type="text" id="q-optA" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Option B</label>
+            <input type="text" id="q-optB" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Option C</label>
+            <input type="text" id="q-optC" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Option D</label>
+            <input type="text" id="q-optD" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Correct Option (A/B/C/D)</label>
+            <input type="text" id="q-correct" class="form-input" required pattern="[A-Da-d]" maxlength="1">
+          </div>
+          <button type="submit" class="btn btn-primary btn-full" id="q-submit-btn">Add Question</button>
+          <button type="button" class="btn btn-outline btn-full" id="q-cancel-btn" style="display: none; margin-top: 10px;" onclick="cancelQuestionEdit()">Cancel Edit</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Edit Exam Form -->
+    <div class="glass-card" id="edit-exam-card" style="display: none; margin-top: 20px;">
+      <h3>Edit Exam <span id="edit-exam-title-display"></span></h3>
+      <form id="edit-exam-form" style="margin-top: 20px;">
+        <input type="hidden" id="edit-exam-id">
+        <div class="form-group">
+          <label class="form-label">Title</label>
+          <input type="text" id="edit-exam-title-input" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input type="text" id="edit-exam-desc-input" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Time Limit (minutes)</label>
+          <input type="number" id="edit-exam-time-input" class="form-input" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Update Exam</button>
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('edit-exam-card').style.display='none'">Cancel</button>
+      </form>
+    </div>
+
+    <!-- Manage Questions -->
+    <div class="glass-card" id="manage-questions-card" style="display: none; margin-top: 20px;">
+      <h3>Questions for <span id="manage-q-exam-title"></span></h3>
+      <div id="questions-list" style="margin-top: 10px;"></div>
+    </div>
+
+    <!-- Your Exams -->
+    <div class="glass-card" style="margin-top: 20px;">
+      <h3>Your Exams</h3>
+      <table style="width: 100%; text-align: left; margin-top: 10px;">
+        <thead>
+          <tr><th>ID</th><th>Title</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="examiner-exams-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Student Results Viewer -->
+    <div class="glass-card" style="margin-top: 20px;">
+      <h3>Student Results Viewer</h3>
+      <table style="width: 100%; text-align: left; margin-top: 10px;">
+        <thead>
+          <tr><th>Attempt ID</th><th>Student Username</th><th>Exam ID</th><th>Score</th><th>Status</th></tr>
+        </thead>
+        <tbody id="attempts-tbody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>
+    let currentExamId = null;
+    
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await getMe();
+      if (!user) {
+        window.location.href = '/login';
+        return;
+      } else if (user.role !== 'examiner') {
+        window.location.href = '/login';
+        return;
+      }
+      
+      loadExams();
+      loadAttempts();
+      
+      document.getElementById('create-exam-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const title = document.getElementById('exam-title').value;
+        const desc = document.getElementById('exam-desc').value;
+        const time_limit = parseInt(document.getElementById('exam-time').value, 10);
+        
+        try {
+          const res = await fetch('/api/exams', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, description: desc, time_limit_minutes: time_limit })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            currentExamId = data.id;
+            document.getElementById('current-exam-title').textContent = title;
+            document.getElementById('add-question-card').style.display = 'block';
+            showToast('Exam created successfully!', 'success');
+            e.target.reset();
+            loadExams();
+          } else {
+            showToast('Failed to create exam', 'error');
+          }
+        } catch (err) {
+          showToast('Network error', 'error');
+        }
+      });
+      
+      document.getElementById('add-question-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentExamId) return;
+        
+        const qId = document.getElementById('q-id').value;
+        const qText = document.getElementById('q-text').value;
+        const optA = document.getElementById('q-optA').value;
+        const optB = document.getElementById('q-optB').value;
+        const optC = document.getElementById('q-optC').value;
+        const optD = document.getElementById('q-optD').value;
+        const correct = document.getElementById('q-correct').value.toUpperCase();
+        
+        const payload = {
+          question_text: qText,
+          option_a: optA,
+          option_b: optB,
+          option_c: optC,
+          option_d: optD,
+          correct_option: correct,
+          marks: 1.0
+        };
+
+        try {
+          let res;
+          if (qId) {
+            // Edit
+            res = await fetch(`/api/questions/${qId}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+          } else {
+            // Add
+            res = await fetch(`/api/exams/${currentExamId}/questions`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+          }
+          
+          if (res.ok) {
+            showToast(qId ? 'Question updated' : 'Question added', 'success');
+            cancelQuestionEdit();
+            if (document.getElementById('manage-questions-card').style.display === 'block') {
+              manageQuestions(currentExamId);
+            }
+          } else {
+            showToast('Failed to save question', 'error');
+          }
+        } catch (err) {
+          showToast('Network error', 'error');
+        }
+      });
+
+      document.getElementById('edit-exam-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('edit-exam-id').value;
+        const title = document.getElementById('edit-exam-title-input').value;
+        const desc = document.getElementById('edit-exam-desc-input').value;
+        const timeLimit = parseInt(document.getElementById('edit-exam-time-input').value, 10);
+        
+        try {
+          const res = await fetch(`/api/exams/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, description: desc, time_limit_minutes: timeLimit })
+          });
+          if (res.ok) {
+            showToast('Exam updated', 'success');
+            document.getElementById('edit-exam-card').style.display = 'none';
+            loadExams();
+          } else {
+            showToast('Failed to update exam', 'error');
+          }
+        } catch (err) {
+          showToast('Network error', 'error');
+        }
+      });
+    });
+
+    async function loadExams() {
+      try {
+        const res = await fetch('/api/exams');
+        if (res.ok) {
+          const exams = await res.json();
+          const tbody = document.getElementById('examiner-exams-tbody');
+          tbody.innerHTML = '';
+          exams.forEach(ex => {
+            tbody.innerHTML += `
+              <tr>
+                <td>${ex.id}</td>
+                <td>${ex.title}</td>
+                <td>
+                  <button class="btn btn-outline" style="padding: 5px 10px;" onclick="editExam(${ex.id}, '${ex.title.replace(/'/g, "\\'")}', '${(ex.description||'').replace(/'/g, "\\'")}', ${ex.time_limit_minutes})">Edit</button>
+                  <button class="btn btn-outline" style="padding: 5px 10px;" onclick="manageQuestions(${ex.id}, '${ex.title.replace(/'/g, "\\'")}')">Questions</button>
+                  <button class="btn btn-outline" style="padding: 5px 10px;" onclick="deleteExam(${ex.id})">Delete</button>
+                </td>
+              </tr>
+            `;
+          });
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function loadAttempts() {
+      try {
+        const res = await fetch('/api/attempts/all');
+        if (res.ok) {
+          const attempts = await res.json();
+          const tbody = document.getElementById('attempts-tbody');
+          tbody.innerHTML = '';
+          attempts.forEach(a => {
+            tbody.innerHTML += `
+              <tr>
+                <td>${a.attempt_id}</td>
+                <td>${a.student_username || 'Unknown'} (ID: ${a.student_id})</td>
+                <td>${a.exam_id}</td>
+                <td>${a.score !== null ? a.score + ' / ' + (a.total_marks || 10) : 'N/A'}</td>
+                <td>${a.status}</td>
+              </tr>
+            `;
+          });
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    window.editExam = (id, title, desc, time) => {
+      document.getElementById('edit-exam-card').style.display = 'block';
+      document.getElementById('edit-exam-id').value = id;
+      document.getElementById('edit-exam-title-input').value = title;
+      document.getElementById('edit-exam-desc-input').value = desc;
+      document.getElementById('edit-exam-time-input').value = time;
+      document.getElementById('edit-exam-title-display').innerText = '- ' + title;
+      document.getElementById('manage-questions-card').style.display = 'none';
+    };
+
+    window.deleteExam = async (id) => {
+      if(confirm('Delete this exam?')) {
+        try {
+          const res = await fetch(`/api/exams/${id}`, { method: 'DELETE' });
+          if(res.ok) {
+            showToast('Exam deleted', 'success');
+            loadExams();
+            if (currentExamId == id) {
+              document.getElementById('add-question-card').style.display = 'none';
+              document.getElementById('manage-questions-card').style.display = 'none';
+            }
+          }
+        } catch (err) {
+          showToast('Network error', 'error');
+        }
+      }
+    };
+
+    window.manageQuestions = async (examId, title = '') => {
+      currentExamId = examId;
+      document.getElementById('add-question-card').style.display = 'block';
+      
+      const titleSpan = document.getElementById('manage-q-exam-title');
+      const curTitleSpan = document.getElementById('current-exam-title');
+      if (title) {
+        titleSpan.textContent = title;
+        curTitleSpan.textContent = title;
+      }
+      
+      document.getElementById('manage-questions-card').style.display = 'block';
+      
+      try {
+        const res = await fetch(`/api/exams/${examId}/questions_full`);
+        if (res.ok) {
+          const qList = document.getElementById('questions-list');
+          qList.innerHTML = '';
+          const questions = await res.json();
+          if(questions.length === 0) {
+            qList.innerHTML = '<p>No questions yet.</p>';
+          } else {
+            questions.forEach((q, i) => {
+              const qObj = JSON.stringify(q).replace(/"/g, '&quot;');
+              qList.innerHTML += `
+                <div style="border: 1px solid var(--border-color); padding: 10px; margin-bottom: 10px; border-radius: 5px;">
+                  <p><strong>Q${i+1}:</strong> ${q.question_text}</p>
+                  <p>A: ${q.option_a} | B: ${q.option_b} | C: ${q.option_c} | D: ${q.option_d}</p>
+                  <p><strong>Correct:</strong> ${q.correct_option}</p>
+                  <button class="btn btn-outline" style="padding: 2px 5px;" onclick="editQuestion(${qObj})">Edit</button>
+                  <button class="btn btn-outline" style="padding: 2px 5px;" onclick="deleteQuestion(${q.id})">Delete</button>
+                </div>
+              `;
+            });
+          }
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    window.editQuestion = (q) => {
+      document.getElementById('add-question-card').style.display = 'block';
+      document.getElementById('q-form-title').innerText = 'Edit Question';
+      document.getElementById('q-submit-btn').innerText = 'Update Question';
+      document.getElementById('q-cancel-btn').style.display = 'block';
+      
+      document.getElementById('q-id').value = q.id;
+      document.getElementById('q-text').value = q.question_text;
+      document.getElementById('q-optA').value = q.option_a;
+      document.getElementById('q-optB').value = q.option_b;
+      document.getElementById('q-optC').value = q.option_c;
+      document.getElementById('q-optD').value = q.option_d;
+      document.getElementById('q-correct').value = q.correct_option;
+    };
+
+    window.cancelQuestionEdit = () => {
+      document.getElementById('add-question-form').reset();
+      document.getElementById('q-id').value = '';
+      document.getElementById('q-form-title').innerText = 'Add Question';
+      document.getElementById('q-submit-btn').innerText = 'Add Question';
+      document.getElementById('q-cancel-btn').style.display = 'none';
+    };
+
+    window.deleteQuestion = async (qId) => {
+      if(confirm('Delete this question?')) {
+        try {
+          const res = await fetch(`/api/questions/${qId}`, { method: 'DELETE' });
+          if(res.ok) {
+            showToast('Question deleted', 'success');
+            manageQuestions(currentExamId); // reload list
+          }
+        } catch (err) {
+          showToast('Network error', 'error');
+        }
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exam Result</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="page-background">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <nav class="nav">
+    <a href="/" class="nav-brand">AuthApp</a>
+    <div class="nav-links">
+      <a href="/student.html" class="btn btn-outline">Back to Dashboard</a>
+    </div>
+  </nav>
+
+  <main class="dashboard-container" style="max-width: 600px; margin-top: 150px;">
+    <div class="glass-card text-center" style="text-align: center;">
+      <h2>Exam Result</h2>
+      <div id="result-content" style="margin-top: 30px; display: none;">
+        <p class="form-label">Your Score</p>
+        <h1 id="score-display" style="font-size: 4rem; background: var(--primary-gradient); -webkit-background-clip: text; color: transparent;">--</h1>
+        <p id="status-display" style="font-size: 1.5rem; margin-top: 10px;"></p>
+      </div>
+      <div id="loading-result">
+        <p>Calculating your result...</p>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      const attemptId = params.get('attempt_id');
+      
+      if (!attemptId) {
+        window.location.href = '/student.html';
+        return;
+      }
+      
+      try {
+        const res = await fetch(`/api/attempts/${attemptId}/result`);
+        if (res.ok) {
+          const result = await res.json();
+          document.getElementById('loading-result').style.display = 'none';
+          document.getElementById('result-content').style.display = 'block';
+          
+          const totalMarks = result.total_marks || 10;
+          const percentage = result.score !== null ? (result.score / totalMarks) * 100 : 0;
+          document.getElementById('score-display').textContent = `${result.score} / ${totalMarks} (${percentage.toFixed(1)}%)`;
+          
+          const statusElem = document.getElementById('status-display');
+          const isPassed = percentage >= 40; // 40% passing criteria
+          
+          if (isPassed) {
+            statusElem.textContent = 'PASSED';
+            statusElem.style.color = 'var(--success)';
+          } else {
+            statusElem.textContent = 'FAILED';
+            statusElem.style.color = 'var(--error)';
+          }
+        }
+      } catch (err) {
+        document.getElementById('loading-result').textContent = 'Error loading results.';
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div id="global-loader" class="loader-container">
+    <div class="loading-spinner"></div>
+  </div>
+  <div class="page-background">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <nav class="nav">
+    <a href="/" class="nav-brand">AuthApp</a>
+    <div class="nav-links">
+      <button id="logout-btn" class="btn btn-outline">Logout</button>
+    </div>
+  </nav>
+
+  <main class="dashboard-container">
+    <div class="dashboard-header" style="margin-top: 20px;">
+      <div class="dashboard-title">
+        <h1>Admin Dashboard</h1>
+        <p>System Overview & Management</p>
+      </div>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 20px;">
+      <h3>Global Stats</h3>
+      <div id="stats-container">Loading stats...</div>
+      <div style="margin-top: 15px;">
+        <button class="btn btn-outline" style="border-color: var(--error); color: var(--error);" onclick="clearAllResults()">Clear All Exam Results</button>
+      </div>
+    </div>
+
+    <div class="glass-card" style="margin-bottom: 20px;">
+      <h3>User Management</h3>
+      <table style="width: 100%; text-align: left; margin-top: 10px;">
+        <thead>
+          <tr><th>ID</th><th>Username</th><th>Email</th><th>Role</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="users-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="glass-card">
+      <h3>Exam Overview</h3>
+      <table style="width: 100%; text-align: left; margin-top: 10px;">
+        <thead>
+          <tr><th>ID</th><th>Title</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="exams-tbody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await getMe();
+      if (!user) {
+        window.location.href = '/login';
+        return;
+      } else if (user.role !== 'admin') {
+        window.location.href = '/login';
+        return;
+      }
+
+      fetch('/api/stats').then(r => r.json()).then(data => {
+        document.getElementById('stats-container').innerHTML = `
+          <p>Total Users: <strong>${data.users || 0}</strong></p>
+          <p>Total Exams: <strong>${data.exams || 0}</strong></p>
+          <p>Total Attempts: <strong>${data.attempts || 0}</strong></p>
+        `;
+      }).catch(() => {
+        document.getElementById('stats-container').innerText = 'Failed to load stats';
+      });
+
+      fetch('/api/users').then(r => r.json()).then(users => {
+        const tbody = document.getElementById('users-tbody');
+        tbody.innerHTML = '';
+        users.forEach(u => {
+          tbody.innerHTML += `
+            <tr>
+              <td>${u.id}</td>
+              <td>${u.username}</td>
+              <td>${u.email}</td>
+              <td>
+                <select class="form-input" style="padding: 5px; width: auto;" onchange="updateRole(${u.id}, this.value)">
+                  <option value="student" ${u.role === 'student' ? 'selected' : ''}>Student</option>
+                  <option value="examiner" ${u.role === 'examiner' ? 'selected' : ''}>Examiner</option>
+                  <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+                </select>
+              </td>
+              <td><button class="btn btn-outline" style="padding: 5px 10px;" onclick="deleteUser(${u.id})">Delete</button></td>
+            </tr>
+          `;
+        });
+      });
+
+      fetch('/api/exams').then(r => r.json()).then(exams => {
+        const tbody = document.getElementById('exams-tbody');
+        tbody.innerHTML = '';
+        exams.forEach(ex => {
+          tbody.innerHTML += `
+            <tr>
+              <td>${ex.id}</td>
+              <td>${ex.title}</td>
+              <td><button class="btn btn-outline" style="padding: 5px 10px;" onclick="deleteExam(${ex.id})">Delete</button></td>
+            </tr>
+          `;
+        });
+      });
+    });
+
+    window.updateRole = async (id, role) => {
+      try {
+        const res = await fetch(`/api/users/${id}/role`, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ role })
+        });
+        if (res.ok) showToast('Role updated', 'success');
+        else showToast('Failed to update role', 'error');
+      } catch (err) {
+        showToast('Network error', 'error');
+      }
+    };
+
+    window.deleteUser = async (id) => {
+      if(confirm('Are you sure you want to delete this user?')) {
+        try {
+          const res = await fetch(`/api/users/${id}`, { method: 'DELETE' });
+          if (res.ok) {
+            showToast('User deleted', 'success');
+            setTimeout(() => location.reload(), 1000);
+          } else showToast('Failed to delete user', 'error');
+        } catch (err) {
+          showToast('Network error', 'error');
+        }
+      }
+    };
+
+    window.deleteExam = async (id) => {
+      if(confirm('Are you sure you want to delete this exam?')) {
+        try {
+          const res = await fetch(`/api/exams/${id}`, { method: 'DELETE' });
+          if (res.ok) {
+            showToast('Exam deleted', 'success');
+            setTimeout(() => location.reload(), 1000);
+          } else showToast('Failed to delete exam', 'error');
+        } catch (err) {
+          showToast('Network error', 'error');
+        }
+      }
+    };
+
+    window.clearAllResults = async () => {
+      if(confirm('DANGER: Are you sure you want to wipe ALL exam results and attempt history for EVERY student? This cannot be undone!')) {
+        try {
+          const res = await fetch('/api/attempts/all', { method: 'DELETE' });
+          if (res.ok) {
+            showToast('All results cleared', 'success');
+            setTimeout(() => location.reload(), 1000);
+          } else {
+            showToast('Failed to clear results', 'error');
+          }
+        } catch (err) {
+          showToast('Network error', 'error');
+        }
+      }
+    };
+  </script>
+</body>
+</html>

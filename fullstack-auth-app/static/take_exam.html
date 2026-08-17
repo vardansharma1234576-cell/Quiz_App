@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Take Exam</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="page-background">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <nav class="nav">
+    <a href="/" class="nav-brand">AuthApp</a>
+    <div class="timer-container" id="timer-display">
+      Time Remaining: <span id="time-remaining">--:--</span>
+    </div>
+  </nav>
+
+  <main class="dashboard-container" style="max-width: 800px;">
+    <div class="dashboard-header" style="margin-top: 40px; margin-bottom: 20px;">
+      <div class="dashboard-title">
+        <h1>Examination</h1>
+      </div>
+    </div>
+
+    <form id="exam-form">
+      <div id="questions-container" style="display: flex; flex-direction: column; gap: 20px;">
+        <!-- Questions injected here -->
+      </div>
+      <div style="margin-top: 40px; text-align: center;">
+        <button type="submit" class="btn btn-primary" style="min-width: 200px;">Submit Exam</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await getMe();
+      if (!user) {
+        window.location.href = '/login';
+        return;
+      }
+      
+      const params = new URLSearchParams(window.location.search);
+      const attemptId = params.get('attempt_id');
+      const timeLimitStr = params.get('time_limit');
+      
+      if (!attemptId) {
+        window.location.href = '/student.html';
+        return;
+      }
+      
+      // Load questions
+      const container = document.getElementById('questions-container');
+      try {
+        const res = await fetch(`/api/attempts/${attemptId}/questions`);
+        if (res.ok) {
+          const questions = await res.json();
+          questions.forEach((q, index) => {
+            const card = document.createElement('div');
+            card.className = 'glass-card question-card';
+            card.innerHTML = `
+              <h3>${index + 1}. ${q.question_text}</h3>
+              <div class="options-group" style="margin-top: 15px; display: flex; flex-direction: column; gap: 10px;">
+                <label class="custom-radio">
+                  <input type="radio" name="q_${q.id}" value="A">
+                  <span class="radio-label">A. ${q.option_a}</span>
+                </label>
+                <label class="custom-radio">
+                  <input type="radio" name="q_${q.id}" value="B">
+                  <span class="radio-label">B. ${q.option_b}</span>
+                </label>
+                <label class="custom-radio">
+                  <input type="radio" name="q_${q.id}" value="C">
+                  <span class="radio-label">C. ${q.option_c}</span>
+                </label>
+                <label class="custom-radio">
+                  <input type="radio" name="q_${q.id}" value="D">
+                  <span class="radio-label">D. ${q.option_d}</span>
+                </label>
+              </div>
+            `;
+            container.appendChild(card);
+          });
+        }
+      } catch (err) {
+        showToast('Error loading questions', 'error');
+      }
+      
+      // Timer setup
+      let timeLimit = parseInt(timeLimitStr, 10) * 60; // in seconds
+      if (isNaN(timeLimit)) timeLimit = 60 * 60; // default 1 hour
+      
+      const timerDisplay = document.getElementById('time-remaining');
+      const timerContainer = document.getElementById('timer-display');
+      
+      const interval = setInterval(() => {
+        timeLimit--;
+        const m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        const s = (timeLimit % 60).toString().padStart(2, '0');
+        timerDisplay.textContent = `${m}:${s}`;
+        
+        if (timeLimit <= 60) {
+          timerContainer.classList.add('timer-low');
+        }
+        
+        if (timeLimit <= 0) {
+          clearInterval(interval);
+          submitExam();
+        }
+      }, 1000);
+      
+      document.getElementById('exam-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearInterval(interval);
+        submitExam();
+      });
+      
+      async function submitExam() {
+        const formData = new FormData(document.getElementById('exam-form'));
+        const answers = [];
+        
+        for (let [key, value] of formData.entries()) {
+          if (key.startsWith('q_')) {
+            answers.push({
+              question_id: parseInt(key.split('_')[1], 10),
+              selected_option: value
+            });
+          }
+        }
+        
+        try {
+          const res = await fetch(`/api/attempts/${attemptId}/submit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ answers })
+          });
+          if (res.ok) {
+            window.location.href = `/result.html?attempt_id=${attemptId}`;
+          } else {
+            showToast('Failed to submit exam', 'error');
+          }
+        } catch (err) {
+          showToast('Network error', 'error');
+        }
+      }
+    });
+  </script>
+</body>
+</html>

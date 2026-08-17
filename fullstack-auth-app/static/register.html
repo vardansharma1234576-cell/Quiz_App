@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register - AuthApp</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <!-- Background Animation -->
+  <div class="page-background">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Navbar -->
+  <nav class="nav">
+    <a href="/" class="nav-brand">AuthApp</a>
+    <div class="nav-links">
+      <a href="/login" class="link">Login</a>
+    </div>
+  </nav>
+
+  <!-- Register Form -->
+  <main class="form-container">
+    <div class="glass-card">
+      <div class="form-header">
+        <h1>Create Account</h1>
+        <p>Join us today</p>
+      </div>
+      
+      <form id="register-form">
+        <div class="form-group">
+          <label class="form-label" for="register-username">Username</label>
+          <input type="text" id="register-username" class="form-input" placeholder="Choose a username" required minlength="3">
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label" for="register-email">Email</label>
+          <input type="email" id="register-email" class="form-input" placeholder="Enter your email" required>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label" for="register-password">Password</label>
+          <input type="password" id="register-password" class="form-input" placeholder="Create a password (min 8 chars)" required minlength="8">
+          <div class="password-strength">
+            <div class="password-strength-bar"></div>
+          </div>
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-full" style="margin-top: 10px;">Create Account</button>
+      </form>
+      
+      <div class="form-footer">
+        Already have an account? <a href="/login" class="link">Sign In</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
